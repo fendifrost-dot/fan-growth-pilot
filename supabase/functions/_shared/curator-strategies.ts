@@ -9,8 +9,8 @@
  * short-circuits on the first plausible hit, and records an audit trail of
  * everything attempted in `playlist_targets.research_context` JSONB.
  *
- * No LinkedIn. No Hunter.io. No new paid APIs. Firecrawl (`/v1/scrape` +
- * `/v1/search`) is the only outbound dependency, and it was already on the
+ * No LinkedIn. No Hunter.io. No new paid APIs. Firecrawl (`/v2/scrape` +
+ * `/v2/search`) is the only outbound dependency, and it was already on the
  * stack before this module was added.
  */
 
@@ -418,7 +418,7 @@ export async function strategyCrossPlatform(ctx: EnrichmentContext): Promise<Str
   });
 }
 
-/** Strategy 8 — Google-style dorking via Firecrawl /v1/search. */
+/** Strategy 8 — Google-style dorking via Firecrawl /v2/search. */
 export async function strategyWebSearchDork(ctx: EnrichmentContext): Promise<StrategyResult | null> {
   return withTiming("web_search_dork", ctx, async () => {
     const curator = (ctx.row.curator_name as string | undefined)?.trim();

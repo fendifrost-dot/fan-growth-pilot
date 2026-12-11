@@ -239,8 +239,9 @@ Deno.serve(async (req) => {
 
     console.log('[scrape-chartmetric] Scraping Chartmetric for user:', userId);
 
-    // Call Firecrawl to scrape
-    const firecrawlResponse = await fetch('https://api.firecrawl.dev/v1/scrape', {
+    // Call Firecrawl (API v2) to scrape. maxAge: 0 forces a live scrape: v2 would
+    // otherwise serve a cached copy of the page, and these are daily stats.
+    const firecrawlResponse = await fetch('https://api.firecrawl.dev/v2/scrape', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${firecrawlKey}`,
@@ -250,6 +251,7 @@ Deno.serve(async (req) => {
         url: CHARTMETRIC_URL,
         formats: ['markdown'],
         onlyMainContent: true,
+        maxAge: 0,
       }),
     });
 

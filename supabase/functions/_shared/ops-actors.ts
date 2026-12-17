@@ -22,6 +22,8 @@ export type OpsActorKind =
   | "claude_playlist_discovery"
   | "claude_sync_discovery"
   | "grok_playlist_control"
+  /** Discovery writes made by the Grok control secret. Never a request credential. */
+  | "grok_discovery"
   | "muse_ig_receipt"
   | "fendi"
   | "scheduler"
@@ -88,6 +90,8 @@ export type OpsCapability =
   | "read_playlist_discovery_work"
   | "submit_playlist_candidates"
   | "read_own_playlist_batches"
+  /** Control-center gate for actions that record work as grok_discovery. */
+  | "run_grok_discovery"
   // Authoritative split sheets / rights delivery
   | "draft_split_sheet"
   | "read_split_sheets"
@@ -205,6 +209,7 @@ const GROK_CAPS = new Set<OpsCapability>([
   "track_sync_responses",
   "escalate_sync_to_fendi",
   "read_playlist_discovery_work",
+  "run_grok_discovery",
   "read_split_sheets",
   "deliver_split_sheet",
   "request_split_sheet_delivery_authorization",
@@ -534,11 +539,46 @@ export function isSchedulerCredential(req: Request | null): boolean {
   return secretsEqual(header(req, "x-outreach-scheduler-secret"), expected);
 }
 
+/** Server-side discovery writer. Not selectable from a live request. */
+export function grokDiscoveryActor(): OpsActor {
+  return { kind: "grok_discovery", userId: null, label: "grok_discovery" };
+}
+
+/**
+ * Playlist + sync discovery writes, and the reads needed to plan them.
+ * No approve, send, DNA mutation, station ownership, or sync-scope edits.
+ */
+const GROK_DISCOVERY_CAPS = new Set<OpsCapability>([
+  "research_playlist_targets",
+  "verify_playlist_targets",
+  "generate_playlist_drafts",
+  "record_research_evidence",
+  "create_handoff_batch",
+  "verify_submission_path",
+  "read_playlist_discovery_work",
+  "submit_playlist_candidates",
+  "read_own_playlist_batches",
+  "research_sync_targets",
+  "verify_sync_targets",
+  "create_sync_target",
+  "create_sync_opportunity",
+  "draft_sync_pitch",
+  "read_own_sync_batches",
+  "read_sync_discovery_work",
+  "submit_sync_research",
+  "advance_sync_batch",
+]);
+
 /**
  * Derive operating actor from authenticated credentials only.
  * Agent headers never elevate privileges.
  */
 export function resolveOpsActor(actor: Actor | null, req: Request | null = null): OpsActor {
+  // Internal callers pass grok_discovery with no request. A live request never
+  // becomes grok_discovery — the credential checks below win instead.
+  if (!req && actor?.kind === "grok_discovery") {
+    return grokDiscoveryActor();
+  }
   // 1) Dedicated credentials win — order: scheduler → Grok → sync-discovery →
   //    playlist-discovery → Claude → service.
   if (actor?.kind === "scheduler" || isSchedulerCredential(req)) {
@@ -603,6 +643,8 @@ export function capabilitiesFor(kind: OpsActorKind): ReadonlySet<OpsCapability> 
       return CLAUDE_CAPS;
     case "grok_playlist_control":
       return GROK_CAPS;
+    case "grok_discovery":
+      return GROK_DISCOVERY_CAPS;
     case "muse_ig_receipt":
       return new Set();
     case "fendi":

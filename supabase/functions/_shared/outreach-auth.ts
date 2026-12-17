@@ -43,6 +43,7 @@ export type Actor =
   | { kind: 'claude_playlist_discovery' }
   | { kind: 'claude_sync_discovery' }
   | { kind: 'grok_playlist_control' }
+  | { kind: 'grok_discovery' }
   | { kind: 'muse_ig_receipt' }
   | { kind: 'anonymous' };
 
@@ -61,7 +62,13 @@ type ActionSpec =
   | { cls: 'authenticated-read' }
   | { cls: 'internal-scheduler'; capability?: OpsCapability }
   | { cls: 'webhook' }
-  | { cls: 'capability'; capability: OpsCapability; surface: 'admin-write' | 'outreach-write' };
+  | {
+    cls: 'capability';
+    capability: OpsCapability;
+    /** Second capability that also satisfies the gate. Does not replace the first. */
+    also?: OpsCapability;
+    surface: 'admin-write' | 'outreach-write';
+  };
 
 /**
  * Canonical action → authorization spec.
@@ -600,26 +607,31 @@ export const ACTION_SPEC: Record<string, ActionSpec> = {
   research_sync_targets: {
     cls: 'capability',
     capability: 'research_sync_targets',
+    also: 'run_grok_discovery',
     surface: 'outreach-write',
   },
   verify_sync_targets: {
     cls: 'capability',
     capability: 'verify_sync_targets',
+    also: 'run_grok_discovery',
     surface: 'outreach-write',
   },
   create_sync_target: {
     cls: 'capability',
     capability: 'create_sync_target',
+    also: 'run_grok_discovery',
     surface: 'outreach-write',
   },
   create_sync_opportunity: {
     cls: 'capability',
     capability: 'create_sync_opportunity',
+    also: 'run_grok_discovery',
     surface: 'outreach-write',
   },
   draft_sync_pitch: {
     cls: 'capability',
     capability: 'draft_sync_pitch',
+    also: 'run_grok_discovery',
     surface: 'outreach-write',
   },
   read_own_sync_batches: {
@@ -647,14 +659,73 @@ export const ACTION_SPEC: Record<string, ActionSpec> = {
     capability: 'read_sync_discovery_work',
     surface: 'outreach-write',
   },
+  // Grok discovery intake. The secret is grok_playlist_control; the handler
+  // records the rows as grok_discovery. Claude's MCP tools are unchanged.
+  get_playlist_discovery_work: {
+    cls: 'capability',
+    capability: 'run_grok_discovery',
+    surface: 'outreach-write',
+  },
+  submit_playlist_candidates: {
+    cls: 'capability',
+    capability: 'run_grok_discovery',
+    surface: 'outreach-write',
+  },
+  create_playlist_draft_inventory: {
+    cls: 'capability',
+    capability: 'run_grok_discovery',
+    surface: 'outreach-write',
+  },
+  get_own_playlist_batches: {
+    cls: 'capability',
+    capability: 'run_grok_discovery',
+    surface: 'outreach-write',
+  },
+  get_batch_candidates: {
+    cls: 'capability',
+    capability: 'run_grok_discovery',
+    surface: 'outreach-write',
+  },
+  advance_playlist_batches: {
+    cls: 'capability',
+    capability: 'run_grok_discovery',
+    surface: 'outreach-write',
+  },
+  submit_sync_targets: {
+    cls: 'capability',
+    capability: 'run_grok_discovery',
+    surface: 'outreach-write',
+  },
+  submit_sync_opportunities: {
+    cls: 'capability',
+    capability: 'run_grok_discovery',
+    surface: 'outreach-write',
+  },
+  create_sync_drafts: {
+    cls: 'capability',
+    capability: 'run_grok_discovery',
+    surface: 'outreach-write',
+  },
+  verify_sync_contacts: {
+    cls: 'capability',
+    capability: 'run_grok_discovery',
+    surface: 'outreach-write',
+  },
+  get_own_sync_batches: {
+    cls: 'capability',
+    capability: 'run_grok_discovery',
+    surface: 'outreach-write',
+  },
   submit_sync_research: {
     cls: 'capability',
     capability: 'submit_sync_research',
+    also: 'run_grok_discovery',
     surface: 'outreach-write',
   },
   advance_sync_batch: {
     cls: 'capability',
     capability: 'advance_sync_batch',
+    also: 'run_grok_discovery',
     surface: 'outreach-write',
   },
   // ---- Grok sync control (extends grok_playlist_control) -------------------
@@ -1160,7 +1231,7 @@ export async function authorizeAction(
         capability: null,
       };
     }
-    if (!can(opsActor, spec.capability)) {
+    if (!can(opsActor, spec.capability) && !(spec.also && can(opsActor, spec.also))) {
       return {
         ok: false,
         status: 403,

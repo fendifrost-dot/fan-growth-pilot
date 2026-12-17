@@ -195,7 +195,7 @@ export function buildDiscoveryPlaylistTargetInsert(opts: {
   routeFetch?: Record<string, unknown> | null;
 }): Record<string, unknown> {
   const researchContext: Record<string, unknown> = {
-    source: "claude_playlist_discovery",
+    source: opts.discoveredBy,
     discovered_at: new Date().toISOString(),
     identity_resolved: opts.identityResolved !== false,
   };
@@ -303,6 +303,16 @@ export function playlistDiscoveryActor(): OpsActor {
 /** Credential Actor for handlers that resolve via resolveOpsActor(actor, req). */
 export function playlistDiscoveryCredentialActor(): Actor {
   return { kind: "claude_playlist_discovery" };
+}
+
+/**
+ * Compose actor for inventory drafts. Claude stays on its connector identity.
+ * grok_discovery is passed with no request so resolveOpsActor does not remap it
+ * to the review credential.
+ */
+export function discoveryComposeActor(ops: OpsActor): Actor {
+  if (ops.kind === "grok_discovery") return { kind: "grok_discovery" };
+  return playlistDiscoveryCredentialActor();
 }
 
 const SUBMISSION_CHANNELS = ["email", "web_form", "instagram_dm"] as const;
@@ -2247,7 +2257,7 @@ export async function createPlaylistDraftInventory(
           compose_only: true,
         },
         sb,
-        playlistDiscoveryCredentialActor(),
+        discoveryComposeActor(ops),
         null,
       );
       const composedData = (composed.data ?? {}) as Record<string, unknown>;
@@ -2295,8 +2305,9 @@ export async function createPlaylistDraftInventory(
       packetKind = "manual_web_form_packet";
     } else if (channel === "instagram_dm") {
       // The DM text is composed here, server-side, from approved Song DNA copy
-      // under the Claude discovery credential. Grok approves it; Muse sends it. The body rides item.draft (never the packet), so the
-      // outreach_drafts row is honestly generated_by claude_playlist_discovery.
+      // under the discovery actor (claude_playlist_discovery or grok_discovery).
+      // Grok approves it; Muse sends it. The body rides item.draft (never the packet), so the
+      // outreach_drafts row is generated_by that discovery actor, never relabeled.
       const composed = await composeDraft(
         {
           playlist_id: playlistId,
@@ -2307,7 +2318,7 @@ export async function createPlaylistDraftInventory(
           compose_only: true,
         },
         sb,
-        playlistDiscoveryCredentialActor(),
+        discoveryComposeActor(ops),
         null,
       );
       const composedData = (composed.data ?? {}) as Record<string, unknown>;
@@ -2719,7 +2730,7 @@ export async function getOwnPlaylistBatches(
     .select(
       "id, batch_kind, queue_state, track_id, song_dna_version_id, record_count, discovered_by, drafted_by, business_date_ct, created_at, updated_at",
     )
-    .eq("discovered_by", OWN_ACTOR)
+    .eq("discovered_by", ops.kind)
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) return { status: 500, data: { error: error.message, code: "db_error" } };
@@ -2735,12 +2746,10 @@ export async function getOwnPlaylistBatches(
         ...b,
         batch_status: batchStatusSummary(String(b.queue_state), rc.counts.get(String(b.id)) ?? {}),
       })),
-      scoped_to: "claude_playlist_discovery",
+      scoped_to: ops.kind,
     },
   };
 }
-
-const OWN_ACTOR = "claude_playlist_discovery";
 
 /**
  * Advance this actor's own playlist batches from CLAUDE_BATCH_READY (or
@@ -2780,7 +2789,7 @@ export async function advancePlaylistBatches(
       failed.push({ batch_id: id, code: "batch_not_found" });
       continue;
     }
-    if (String(b.discovered_by ?? "") !== OWN_ACTOR) {
+    if (String(b.discovered_by ?? "") !== ops.kind) {
       // Foreign batches look exactly like missing ones — no state leak.
       failed.push({ batch_id: id, code: "batch_not_found" });
       continue;
@@ -2835,7 +2844,7 @@ export async function advancePlaylistBatches(
       advanced_count: advanced.length,
       skipped,
       failed,
-      scoped_to: OWN_ACTOR,
+      scoped_to: ops.kind,
     },
   };
 }
@@ -2862,7 +2871,7 @@ export async function getBatchCandidates(
     .eq("id", batchId)
     .maybeSingle();
   if (bErr) return { status: 500, data: { error: `batch_query_failed:${bErr.message}`, code: "db_error" } };
-  if (!batch || String(batch.discovered_by ?? "") !== OWN_ACTOR) {
+  if (!batch || String(batch.discovered_by ?? "") !== ops.kind) {
     return { status: 404, data: { error: "batch not found for this actor", code: "batch_not_found" } };
   }
 
@@ -3025,7 +3034,7 @@ export async function getBatchCandidates(
       batch_status: batchStatusSummary(String(batch.queue_state), counts),
       candidate_count: candidates.length,
       candidates,
-      scoped_to: OWN_ACTOR,
+      scoped_to: ops.kind,
     },
   };
 }

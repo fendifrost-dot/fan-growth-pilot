@@ -31,7 +31,11 @@ export const IG_SEND_PATH = [
 /** Muse, Grok and Fendi may read the queue. Discovery credentials may not. */
 export function igSendQueueReadable(ops: OpsActor): boolean {
   if (ops.kind === "muse_ig_receipt" || ops.kind === "fendi") return true;
-  if (ops.kind === "claude_playlist_discovery" || ops.kind === "claude_sync_discovery") return false;
+  if (
+    ops.kind === "claude_playlist_discovery" ||
+    ops.kind === "claude_sync_discovery" ||
+    ops.kind === "grok_discovery"
+  ) return false;
   return can(ops, "read_playlist_ops");
 }
 

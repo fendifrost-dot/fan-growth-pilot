@@ -12,9 +12,11 @@ Last ruled: 2026-10-22 (Fendi, via Claude Code). Sources: `docs/HANDOFF_PLAYLIST
 ## 1. System of record
 
 The Hub is the system of record. A Drive doc, a Gmail, or a board note is a report about
-work, never the work. Anything not written to the Hub through an MCP tool did not happen for
-the pipeline. "AWAITING_AGH_IMPORT" is a Hub queue state on a Hub batch; it is not a label
-for a Drive document.
+work, never the work. Anything not written to the Hub did not happen for the pipeline.
+Claude writes through the playlist and sync MCP connectors. Grok writes new discoveries
+through `control-center-api` as `grok_discovery` (see `grok-discovery-lane.md`). Those
+rows are not relabeled as Claude. "AWAITING_AGH_IMPORT" is a Hub queue state on a Hub
+batch; it is not a label for a Drive document.
 
 ## 2. Playlist lane
 
@@ -68,3 +70,10 @@ hand-send lane and no author waiver. Drafts carry `send_owner = muse`.
 Every number comes from a Hub payload or a Hub query and says which. A claim with no Hub
 row behind it is labeled OBSERVED or HYPOTHESIS, never VERIFIED. Credential or connector
 gaps are named as "not available in this run", with the connector name.
+
+## 6. Grok discovery lane
+
+Grok's static playlist-control secret can submit playlist candidates and sync research
+through `control-center-api`. The server records that work as `grok_discovery`. Claude's
+MCP connectors stay on `claude_playlist_discovery` and `claude_sync_discovery`. Action
+names, request and response shapes, and the deploy step are in `grok-discovery-lane.md`.

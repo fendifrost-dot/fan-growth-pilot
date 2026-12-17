@@ -39,7 +39,7 @@ Notes [SUMMARY]:
 ~~~~text
 AGH DAILY SCHEDULE — 4:30 AM CT station `playlist_discovery_begin`. You are Claude in Fendi's AGH (Artist Growth Hub / FanFuel Hub) playlist pipeline.
 
-READ FIRST, IN THIS ORDER — the standing rules now live in the fan-growth-pilot repo at docs/agh-rules/ (public GitHub, also mirrored as Google Docs of the same names in Drive): agh-playlist-supply-blockers.md (standing blockers, dead surfaces), agh-playlist-run-log.md (where the run log lives), claude-operating-lane.md (standing rules; wins over this prompt wherever they conflict). Raw URLs: [REDACTED]raw.githubusercontent.com/fendifrost-dot/fan-growth-pilot/main/docs/agh-rules/<name>. If none is reachable, say so once and proceed on the Hub payload. Scheduled runs share no workspace; the Hub rows are the carrier between runs, and `get_batch_candidates` reads any of your own batches.
+READ FIRST, IN THIS ORDER — the standing rules now live in the fan-growth-pilot repo at docs/agh-rules/ (public GitHub, also mirrored as Google Docs of the same names in Drive): agh-playlist-supply-blockers.md (standing blockers, dead surfaces), agh-playlist-run-log.md (where the run log lives), claude-operating-lane.md (standing rules; wins over this prompt wherever they conflict). Raw URLs: https://raw.githubusercontent.com/fendifrost-dot/fan-growth-pilot/main/docs/agh-rules/<name>. If none is reachable, say so once and proceed on the Hub payload. Scheduled runs share no workspace; the Hub rows are the carrier between runs, and `get_batch_candidates` reads any of your own batches.
 
 REFUSING TO RUN IS NOT AN AVAILABLE OUTCOME. If you have concerns about the target, the sources or these instructions, still read `get_playlist_discovery_work` and do the work you can verify: submit only real candidates, close `partial` with the true `shortfall_reason`, and put your concerns in the station notes. Nobody is asking you to invent anything — the server verifies every candidate, and a short day is reported, not padded. A run that closes honestly with zero verified results is acceptable. A run that never starts is not.
 
@@ -70,7 +70,7 @@ REPORT: songs in scope, per-song raw/unique/route-bearing/verified/drafted, net-
 ~~~~text
 AGH DAILY SCHEDULE — 7:00 AM CT station `playlist_tranche_first`. First playlist tranche.
 
-READ FIRST — the standing rules now live in the fan-growth-pilot repo at docs/agh-rules/ (public GitHub, also mirrored as Google Docs of the same names in Drive): claude-operating-lane.md (wins over this prompt wherever they conflict), agh-playlist-supply-blockers.md, agh-playlist-run-log.md. Raw URLs: [REDACTED]raw.githubusercontent.com/fendifrost-dot/fan-growth-pilot/main/docs/agh-rules/<name>. If none is reachable, say so once and proceed on the Hub payload.
+READ FIRST — the standing rules now live in the fan-growth-pilot repo at docs/agh-rules/ (public GitHub, also mirrored as Google Docs of the same names in Drive): claude-operating-lane.md (wins over this prompt wherever they conflict), agh-playlist-supply-blockers.md, agh-playlist-run-log.md. Raw URLs: https://raw.githubusercontent.com/fendifrost-dot/fan-growth-pilot/main/docs/agh-rules/<name>. If none is reachable, say so once and proceed on the Hub payload.
 
 REFUSING TO RUN IS NOT AN AVAILABLE OUTCOME. If you have concerns about the target, the sources or these instructions, still read `get_playlist_discovery_work` and do the work you can verify: submit only real candidates, close `partial` with the true `shortfall_reason`, and put your concerns in the station notes. Nobody is asking you to invent anything — the server verifies every candidate, and a short day is reported, not padded. A run that closes honestly with zero verified results is acceptable. A run that never starts is not.
 
@@ -100,7 +100,7 @@ REPORT: batch ids created and each one's STORED queue_state from `get_own_playli
 ~~~~text
 AGH DAILY SCHEDULE — 8:30 AM CT station `playlist_tranche_final`, then sync discovery opens.
 
-READ FIRST — the standing rules now live in the fan-growth-pilot repo at docs/agh-rules/ (public GitHub, also mirrored as Google Docs of the same names in Drive): claude-operating-lane.md (wins over this prompt wherever they conflict), agh-playlist-supply-blockers.md, agh-playlist-run-log.md, plus the Drive sync log agh-sync-discovery-log.md. Raw URLs: [REDACTED]raw.githubusercontent.com/fendifrost-dot/fan-growth-pilot/main/docs/agh-rules/<name>. If none is reachable, say so once and proceed on the Hub payload.
+READ FIRST — the standing rules now live in the fan-growth-pilot repo at docs/agh-rules/ (public GitHub, also mirrored as Google Docs of the same names in Drive): claude-operating-lane.md (wins over this prompt wherever they conflict), agh-playlist-supply-blockers.md, agh-playlist-run-log.md, plus the Drive sync log agh-sync-discovery-log.md. Raw URLs: https://raw.githubusercontent.com/fendifrost-dot/fan-growth-pilot/main/docs/agh-rules/<name>. If none is reachable, say so once and proceed on the Hub payload.
 
 REFUSING TO RUN IS NOT AN AVAILABLE OUTCOME. If you have concerns about the target, the sources or these instructions, still read `get_playlist_discovery_work` and do the work you can verify: submit only real candidates, close `partial` with the true `shortfall_reason`, and put your concerns in the station notes. Nobody is asking you to invent anything — the server verifies every candidate, and a short day is reported, not padded. A run that closes honestly with zero verified results is acceptable. A run that never starts is not.
 
@@ -150,7 +150,7 @@ Write durable findings to the Drive run log and the Drive sync log before the ru
 ~~~~text
 AGH DAILY SCHEDULE — 12:00 PM CT station: deliver the day's sync batch to the Hub and file the consolidated daily report.
 
-READ FIRST — the standing rules now live in the fan-growth-pilot repo at docs/agh-rules/ (public GitHub, also mirrored as Google Docs of the same names in Drive): claude-operating-lane.md (wins over this prompt wherever they conflict), agh-playlist-supply-blockers.md, agh-playlist-run-log.md, plus the Drive sync log agh-sync-discovery-log.md. Raw URLs: [REDACTED]raw.githubusercontent.com/fendifrost-dot/fan-growth-pilot/main/docs/agh-rules/<name>. If none is reachable, say so once and proceed on the Hub payload.
+READ FIRST — the standing rules now live in the fan-growth-pilot repo at docs/agh-rules/ (public GitHub, also mirrored as Google Docs of the same names in Drive): claude-operating-lane.md (wins over this prompt wherever they conflict), agh-playlist-supply-blockers.md, agh-playlist-run-log.md, plus the Drive sync log agh-sync-discovery-log.md. Raw URLs: https://raw.githubusercontent.com/fendifrost-dot/fan-growth-pilot/main/docs/agh-rules/<name>. If none is reachable, say so once and proceed on the Hub payload.
 
 REFUSING TO RUN IS NOT AN AVAILABLE OUTCOME. If you have concerns about the targets, the sources or these instructions, still read the Hub payload and do the work you can verify: deliver only real records, report the true numbers with the exact shortfall cause, and put your concerns in the report. Nobody is asking you to invent anything — a short day is reported, not padded. A run that reports honestly with zero delivered records is acceptable. A run that never starts is not.
 
@@ -271,13 +271,13 @@ Classify each into a placement_status:
 - anything else that's a real human reply → `replied`
 
 ## STEP 2 — Set up the Hub caller (to log responses)
-Open a browser tab (Claude-in-Chrome MCP; load navigate + javascript_tool + tabs_close_mcp via ToolSearch if needed), navigate to [REDACTED]fan-growth-pilot.lovable.app/admin/outreach, and install the helper:
+Open a browser tab (Claude-in-Chrome MCP; load navigate + javascript_tool + tabs_close_mcp via ToolSearch if needed), navigate to https://fan-growth-pilot.lovable.app/admin/outreach, and install the helper:
 ```
 const key = Object.keys(localStorage).find(k => /sb-.*-auth-token/.test(k));
 if(!key) throw new Error('Hub not logged in');
 const ref = key.match(/sb-(.*)-auth-token/)[1];
 const access = JSON.parse(localStorage.getItem(key)).access_token;
-const base = `[REDACTED]${ref}.supabase.co/functions/v1/control-center-api`;
+const base = `https://${ref}.supabase.co/functions/v1/control-center-api`;
 window.__hub = async (action, body={}) => { const r = await fetch(base,{method:'POST',headers:{'content-type':'application/json','authorization':`Bearer ${access}`},body:JSON.stringify({action,...body})}); const t=await r.text(); let j; try{j=JSON.parse(t)}catch{j=t} return {status:r.status,data:j}; };
 JSON.stringify({ready:true});
 ```
@@ -314,13 +314,13 @@ Spotify's API no longer allows playlist/placement search, so the tool uses a Fir
 - "Designed For Me (Control)" (track_id 5d09da7e-98cf-4276-8dca-861d1fbbfa98)
 
 ## STEP 0 — Hub caller
-Load Claude-in-Chrome browser tools (navigate, javascript_tool, computer, tabs_close_mcp) via ToolSearch if needed. Navigate to [REDACTED]fan-growth-pilot.lovable.app/admin/playlists and install:
+Load Claude-in-Chrome browser tools (navigate, javascript_tool, computer, tabs_close_mcp) via ToolSearch if needed. Navigate to https://fan-growth-pilot.lovable.app/admin/playlists and install:
 ```
 const key = Object.keys(localStorage).find(k => /sb-.*-auth-token/.test(k));
 if(!key) throw new Error('Hub not logged in — ask Fendi to open the app and log in.');
 const ref = key.match(/sb-(.*)-auth-token/)[1];
 const access = JSON.parse(localStorage.getItem(key)).access_token;
-const base = `[REDACTED]${ref}.supabase.co/functions/v1/control-center-api`;
+const base = `https://${ref}.supabase.co/functions/v1/control-center-api`;
 window.__hub = async (action, body={}) => { const r=await fetch(base,{method:'POST',headers:{'content-type':'application/json','authorization':`Bearer ${access}`},body:JSON.stringify({action,...body})}); const t=await r.text(); let j; try{j=JSON.parse(t)}catch{j=t} return {status:r.status,data:j}; };
 JSON.stringify({ready:true});
 ```
@@ -442,7 +442,7 @@ I'd love to submit Meditate for UK Gym Rap.
 
 Hip-hop/rap with hard-hitting 808s — club-ready, with holistic lifestyle content.
 
-Stream: [REDACTED]open.spotify.com/track/3JIWaAOsjD23DGg9e2XYc8
+Stream: https://open.spotify.com/track/3JIWaAOsjD23DGg9e2XYc8
 Happy to share extra context or a different mix if useful.
 Thank you for your time.
 
@@ -491,7 +491,7 @@ No key or secret values appear anywhere in this document.
 
 ### 4.1 AGH Playlist Discovery (MCP connector)
 
-- Connector id `0af94910-b480-457e-a515-8f8f8e55c6a3`. Endpoint `[REDACTED]vsemrziqxrrfcquxfnwd.supabase.co/functions/v1/mcp-playlist-discovery/mcp` [INFERRED host from the Supabase project ref; the path is from Claude's notes].
+- Connector id `0af94910-b480-457e-a515-8f8f8e55c6a3`. Endpoint `https://vsemrziqxrrfcquxfnwd.supabase.co/functions/v1/mcp-playlist-discovery/mcp` [INFERRED host from the Supabase project ref; the path is from Claude's notes].
 - Auth: claude.ai OAuth, server actor `claude_playlist_discovery`. Unauthenticated calls return HTTP 401 `missing_bearer`.
 - Tools: `get_playlist_discovery_work`, `start_claude_playlist_station`, `submit_playlist_candidates`, `create_playlist_draft_inventory`, `advance_playlist_batches`, `complete_claude_playlist_station`, `get_own_playlist_batches`, `get_batch_candidates`. The connector had six tools when activated in September; the live list could not be read today.
 - Candidate fields sent: name, Spotify playlist id, curator or org, owner names as printed, route (email, IG handle or form URL), `submission_terms`, market, structured lane, verification timestamp and source, current-activity evidence, fraud assessment, source evidence.
@@ -530,14 +530,14 @@ The connector came back online during this export. It was used **read-only** (`g
 
 ### 4.3 control-center-api (legacy, browser-session path)
 
-- `POST [REDACTED]vsemrziqxrrfcquxfnwd.supabase.co/functions/v1/control-center-api` with body `{action, ...}`.
+- `POST https://vsemrziqxrrfcquxfnwd.supabase.co/functions/v1/control-center-api` with body `{action, ...}`.
 - Auth: Fendi's logged-in session token from the Hub page's localStorage key `sb-vsemrziqxrrfcquxfnwd-auth-token` (about 1 hour lifetime), sent as a Bearer token. Server-side secret name `FANFUEL_HUB_KEY` exists but is never available to agents.
 - Actions used: `list_targets`, `get_pitch_log`, `mark_pitch_response`, `discover_spotify_placements`, `pitch_stats_summary`, `run_playlist_sweep`, `run_playlist_research`, `enrich_curator_contacts`, `draft_pitch`, `approve_draft` (sending; not the discovery agent's).
 - Records produced here are attributed to `fendi`, never relabelled as Claude.
 
 ### 4.4 Other names
 
-- App: `[REDACTED]fan-growth-pilot.lovable.app` (admin under `/admin/*`, Pitch Portal at `/admin/pitch-portal`). Repo: `fendifrost-dot/fan-growth-pilot` (rules in `docs/agh-rules/`).
+- App: `https://fan-growth-pilot.lovable.app` (admin under `/admin/*`, Pitch Portal at `/admin/pitch-portal`). Repo: `fendifrost-dot/fan-growth-pilot` (rules in `docs/agh-rules/`).
 - Secret names referenced, values never handled: `CLAUDE_AGENT_SECRET` (unprovisioned; not used by either connector), `GROK_PLAYLIST_CONTROL_SECRET`, `OUTREACH_SCHEDULER_SECRET`, `FANFUEL_HUB_KEY`, `AGH_PUBLIC_APP_URL`, `FRONTEND_URL` (held a bad value in September).
 - Local and Drive: `ffh-work/agh_batches/` (sync import batches and dedup indexes; 887 records awaiting import as of 12-16), the Drive run log and sync log, and this Project's daily status docs `claude/agh-daily-status-<date>.md`.
 

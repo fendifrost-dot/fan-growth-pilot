@@ -10,9 +10,11 @@ import type { Actor } from "./outreach-auth.ts";
 import {
   attributionFrom,
   can,
+  grokDiscoveryActor,
   resolveOpsActor,
   stripSpoofedAttribution,
   type OpsActor,
+  type OpsCapability,
 } from "./ops-actors.ts";
 import { resolveCurrentApprovedDna } from "./track-dna-envelope.ts";
 import {
@@ -117,10 +119,71 @@ export function opportunityDedupeKey(input: {
   return [typ, tid, src, dl, brief.slice(0, 120)].filter(Boolean).join("|");
 }
 
+const SYNC_DISCOVERY_WRITE_CAPS = new Set<OpsCapability>([
+  "research_sync_targets",
+  "verify_sync_targets",
+  "create_sync_target",
+  "create_sync_opportunity",
+  "draft_sync_pitch",
+  "submit_sync_research",
+  "advance_sync_batch",
+]);
+
+/** Writes the review credential must not stamp. The control-center path swaps first. */
+export function syncDiscoveryWriteActor(ops: OpsActor, action: string): OpsActor {
+  if (ops.kind === "grok_playlist_control" && SYNC_DISCOVERY_WRITE_ACTIONS.has(action)) {
+    return grokDiscoveryActor();
+  }
+  return ops;
+}
+
+export const SYNC_DISCOVERY_WRITE_ACTIONS = new Set<string>([
+  "research_sync_targets",
+  "verify_sync_targets",
+  "create_sync_target",
+  "create_sync_opportunity",
+  "draft_sync_pitch",
+  "submit_sync_research",
+  "advance_sync_batch",
+]);
+
+function itemHasSyncTrack(item: unknown): boolean {
+  if (!item || typeof item !== "object") return false;
+  const row = item as Record<string, unknown>;
+  if (String(row.track_id ?? row.associated_track_id ?? "").trim()) return true;
+  return Array.isArray(row.recommended_track_ids) && row.recommended_track_ids.length > 0;
+}
+
+/**
+ * Grok discovery writes name a track so the allowlist gate runs.
+ * Claude's connector is unchanged and may still omit one.
+ */
+export function grokSyncWriteMissingTrack(action: string, body: Record<string, unknown>): boolean {
+  let items: unknown[] = [body];
+  if (action === "research_sync_targets" || action === "submit_sync_targets") {
+    items = Array.isArray(body.targets) ? body.targets : [body];
+  } else if (action === "submit_sync_opportunities") {
+    items = Array.isArray(body.opportunities) ? body.opportunities : [body];
+  } else if (action !== "create_sync_target" && action !== "create_sync_opportunity") {
+    return false;
+  }
+  if (!items.length) return true;
+  return items.some((item) => !itemHasSyncTrack(item));
+}
+
 async function assertClaudeResearchCap(
   ops: OpsActor,
   cap: Parameters<typeof can>[1],
 ): Promise<RunResult | null> {
+  if (ops.kind === "grok_playlist_control" && SYNC_DISCOVERY_WRITE_CAPS.has(cap)) {
+    return {
+      status: 403,
+      data: {
+        error: "grok_playlist_control cannot stamp sync discovery writes",
+        code: "discovery_identity_required",
+      },
+    };
+  }
   if (!can(ops, cap)) {
     return { status: 403, data: { error: `${ops.label} is not permitted to ${cap}` } };
   }
@@ -137,6 +200,7 @@ function ownScopeKinds(ops: OpsActor): boolean {
   return (
     ops.kind === "claude" ||
     ops.kind === "claude_sync_discovery" ||
+    ops.kind === "grok_discovery" ||
     ops.kind === "service"
   );
 }
@@ -1167,7 +1231,17 @@ export async function runSyncResearchAction(
   actor: Actor | null,
   req: Request | null,
 ): Promise<RunResult> {
-  const ops = resolveOpsActor(actor, req);
+  const resolved = resolveOpsActor(actor, req);
+  const ops = syncDiscoveryWriteActor(resolved, action);
+  if (ops.kind === "grok_discovery" && grokSyncWriteMissingTrack(action, body)) {
+    return {
+      status: 422,
+      data: {
+        error: "sync discovery requires a track_id so the song allowlist can run",
+        code: "sync_track_required",
+      },
+    };
+  }
   switch (action) {
     case "research_sync_targets":
       return researchSyncTargets(sb, body, ops);

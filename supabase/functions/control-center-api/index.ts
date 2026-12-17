@@ -24,6 +24,7 @@ import { isDailyOpsAction, runDailyOpsAction } from '../_shared/daily-ops.ts';
 import { isHandoffAction, runHandoffAction } from '../_shared/handoff-queues.ts';
 import { isMultichannelAction, runMultichannelAction } from '../_shared/multichannel-path.ts';
 import { isSyncResearchAction, runSyncResearchAction } from '../_shared/sync-research.ts';
+import { isGrokDiscoveryAction, runGrokDiscoveryAction } from '../_shared/grok-discovery.ts';
 import { isSyncControlAction, runSyncControlAction } from '../_shared/sync-control.ts';
 import { isSyncGateAction, runSyncGateAction } from '../_shared/sync-gate.ts';
 import { isSplitSheetAction, runSplitSheetAction } from '../_shared/split-sheets.ts';
@@ -196,6 +197,14 @@ Deno.serve(async (req) => {
 
     if (isMultichannelAction(action)) {
       const result = await runMultichannelAction(action, body, supabase, actor, req);
+      return new Response(JSON.stringify(result.data), {
+        status: result.status,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (isGrokDiscoveryAction(action)) {
+      const result = await runGrokDiscoveryAction(action, body, supabase, actor, req);
       return new Response(JSON.stringify(result.data), {
         status: result.status,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

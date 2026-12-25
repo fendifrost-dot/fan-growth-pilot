@@ -6,8 +6,10 @@
  * via `finalize_split_sheet_version`. Document kinds are honest:
  * agh_generated_summary ≠ signed.
  *
- * Claude may draft / identify gaps. Claude may NOT finalize, deliver,
- * invent ownership, or change eligibility. Ordinary admin ≠ Fendi.
+ * Grok (grok_playlist_control) may draft a version, upload signed evidence,
+ * and submit for Fendi review. Claude may read / identify gaps only.
+ * Verify, reject, finalize, and eligibility stamps stay Fendi-only.
+ * Ordinary admin ≠ Fendi.
  */
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import type { Actor } from "./outreach-auth.ts";
@@ -142,8 +144,7 @@ function canReadSplitSheets(ops: OpsActor): boolean {
 
 function canDraftSplitSheets(ops: OpsActor): boolean {
   return (
-    ops.kind === "claude" ||
-    ops.kind === "claude_sync_discovery" ||
+    ops.kind === "grok_playlist_control" ||
     ops.kind === "fendi" ||
     ops.kind === "human_admin" ||
     ops.kind === "service"
@@ -154,13 +155,18 @@ function canManageRightsEvidence(ops: OpsActor): boolean {
   return ops.kind === "fendi" || ops.kind === "human_admin";
 }
 
+/** Upload records unverified evidence only. Verify / reject stay Fendi-only. */
+function canUploadSplitSheetEvidence(ops: OpsActor): boolean {
+  return canManageRightsEvidence(ops) || can(ops, "upload_split_sheet_evidence");
+}
+
 function denyClaudeMutateEligibility(ops: OpsActor): Result | null {
   if (isClaudeKind(ops)) {
     return {
       status: 403,
       data: {
         error:
-          "Claude may draft and identify gaps but may not finalize, deliver, invent ownership, or change eligibility",
+          "Claude may read and identify gaps but may not draft, finalize, deliver, invent ownership, or change eligibility",
         code: "claude_split_sheet_denied",
       },
     };
@@ -764,7 +770,7 @@ export async function runSplitSheetAction(
     case "upload_split_sheet_evidence": {
       const denied = denyClaudeMutateEligibility(ops);
       if (denied) return denied;
-      if (!canManageRightsEvidence(ops)) {
+      if (!canUploadSplitSheetEvidence(ops)) {
         return { status: 403, data: { error: `${ops.label} may not upload rights evidence` } };
       }
       const sheetId = String(clean.split_sheet_id ?? "").trim();

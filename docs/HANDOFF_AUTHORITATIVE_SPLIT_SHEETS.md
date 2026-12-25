@@ -68,8 +68,8 @@ Composition and master ownership are separate (`ownership_side` + `split_sheet_m
 
 | Actor | Draft / gaps | Edit shares | Finalize | Download doc | Deliver | Request delivery auth | Grant delivery auth |
 |---|---|---|---|---|---|---|---|
-| Claude / claude_sync_discovery | yes | draft only | no | **no** | no | no | no |
-| Grok playlist control | read | no | no | yes | yes (final + authorized reason) | yes | no |
+| Claude / claude_sync_discovery | read / gaps | no | no | **no** | no | no | no |
+| Grok playlist control | draft + upload evidence | draft only | no | yes | yes (final + authorized reason) | yes | no |
 | Human admin | draft / evidence | draft | **no** | yes | read history | yes | **no** |
 | Fendi (`ARTIST_USER_ID`) | yes | yes | **yes** | yes | yes | yes | **yes** |
 
@@ -146,7 +146,7 @@ Never label unsigned generated HTML as “signed.”
 3. Publish frontend; open `/admin/split-sheets`.  
 4. Create a **draft** for the ops_settings-configured research track only (no title hard-coding).  
 5. Confirm invalid totals are rejected without destroying the prior version.  
-6. Confirm ordinary admin cannot finalize; Claude cannot finalize/deliver/download; Grok cannot edit shares or grant delivery auth.  
+6. Confirm ordinary admin cannot finalize; Claude cannot draft/finalize/deliver/download; Grok can draft and upload unverified evidence but cannot verify, finalize, or grant delivery auth.  
 7. Confirm `draft_sync_pitch` returns `split_sheet_attached: false`.  
 8. Confirm legacy `splits_ready` alone does not clear eligibility.  
 9. **Do not** send sync pitches, deliver split sheets, alter Song DNA, mark eligibility live, or interrupt playlist submissions during acceptance.

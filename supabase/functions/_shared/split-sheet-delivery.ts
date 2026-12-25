@@ -4,8 +4,8 @@
  * Default policy: request_only. Never auto-attach on initial sync pitch.
  * Grok (+ Fendi) may view availability, request Fendi authorization, deliver
  * approved final docs, and log delivery. Claude may not deliver.
- * Grok may NOT edit shares, finalize, impersonate Fendi, or deliver
- * draft / superseded / disputed sheets.
+ * Grok may draft split sheets, but may NOT finalize, impersonate Fendi, or
+ * deliver draft / superseded / disputed sheets.
  */
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import type { Actor } from "./outreach-auth.ts";

@@ -256,7 +256,7 @@ Deno.test("claude_sync_discovery is distinct and cannot touch playlist approve/s
   });
 });
 
-Deno.test("split-sheet capability matrix: Claude drafts, Grok delivers, Fendi finalizes", () => {
+Deno.test("split-sheet capability matrix: Grok drafts, Claude reads, Fendi finalizes", () => {
   withEnv({
     CLAUDE_AGENT_SECRET: "claude-secret",
     CLAUDE_SYNC_DISCOVERY_SECRET: "sync-secret",
@@ -271,22 +271,29 @@ Deno.test("split-sheet capability matrix: Claude drafts, Grok delivers, Fendi fi
     const human = resolveOpsActor(user("other-admin"), null);
     const fendi = resolveOpsActor(user("fendi-exact-id"), null);
 
-    assertEquals(can(claude, "draft_split_sheet"), true);
+    assertEquals(can(claude, "draft_split_sheet"), false);
     assertEquals(can(claude, "read_split_sheets"), true);
+    assertEquals(can(claude, "upload_split_sheet_evidence"), false);
     assertEquals(can(claude, "finalize_split_sheet"), false);
     assertEquals(can(claude, "deliver_split_sheet"), false);
 
-    assertEquals(can(sync, "draft_split_sheet"), true);
+    assertEquals(can(sync, "draft_split_sheet"), false);
+    assertEquals(can(sync, "upload_split_sheet_evidence"), false);
     assertEquals(can(sync, "finalize_split_sheet"), false);
 
-    assertEquals(can(grok, "draft_split_sheet"), false);
+    assertEquals(can(grok, "draft_split_sheet"), true);
+    assertEquals(can(grok, "upload_split_sheet_evidence"), true);
+    assertEquals(can(grok, "manage_split_sheet_evidence"), false);
     assertEquals(can(grok, "read_split_sheets"), true);
     assertEquals(can(grok, "deliver_split_sheet"), true);
     assertEquals(can(grok, "read_split_sheet_deliveries"), true);
     assertEquals(can(grok, "request_split_sheet_delivery_authorization"), true);
     assertEquals(can(grok, "download_split_sheet_document"), true);
     assertEquals(can(grok, "finalize_split_sheet"), false);
+    assertEquals(can(grok, "verify_split_sheet_evidence"), false);
     assertEquals(can(grok, "authorize_split_sheet_delivery"), false);
+    assertEquals(can(grok, "approve_sync_eligibility"), false);
+    assertEquals(can(grok, "approve_sample_declaration"), false);
 
     assertEquals(can(claude, "download_split_sheet_document"), false);
     assertEquals(can(claude, "request_split_sheet_delivery_authorization"), false);

@@ -414,6 +414,10 @@ Deno.test("Fendi-only finalize/auth capabilities stay reserved", () => {
     assertFalse(can(grok, "authorize_split_sheet_delivery"));
     assert(can(fendi, "authorize_split_sheet_delivery"));
     assertFalse(can(claude, "verify_split_sheet_evidence"));
+    assertFalse(can(grok, "verify_split_sheet_evidence"));
+    assert(can(grok, "draft_split_sheet"));
+    assert(can(grok, "upload_split_sheet_evidence"));
+    assertFalse(can(claude, "draft_split_sheet"));
     assert(can(fendi, "verify_split_sheet_evidence"));
   });
 });

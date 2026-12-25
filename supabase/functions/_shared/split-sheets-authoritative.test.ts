@@ -41,6 +41,7 @@ import {
   type RightsAuditEvent,
   type SplitSheetRow,
 } from "./split-sheets-authoritative.ts";
+import { runSplitSheetAction } from "./split-sheets.ts";
 
 function user(userId: string, isAdmin = true): Actor {
   return { kind: "user", userId, isAdmin };
@@ -50,19 +51,27 @@ function req(headers: Record<string, string> = {}): Request {
   return new Request("https://example.test", { headers });
 }
 
-function withEnv(vars: Record<string, string>, fn: () => void) {
+function withEnv(vars: Record<string, string>, fn: () => void | Promise<void>) {
   const prev: Record<string, string | undefined> = {};
   for (const [k, v] of Object.entries(vars)) {
     prev[k] = Deno.env.get(k);
     Deno.env.set(k, v);
   }
-  try {
-    fn();
-  } finally {
+  const finish = () => {
     for (const [k, v] of Object.entries(prev)) {
       if (v == null) Deno.env.delete(k);
       else Deno.env.set(k, v);
     }
+  };
+  try {
+    const result = fn();
+    if (result && typeof (result as Promise<void>).then === "function") {
+      return (result as Promise<void>).finally(finish);
+    }
+    finish();
+  } catch (err) {
+    finish();
+    throw err;
   }
 }
 
@@ -206,7 +215,7 @@ Deno.test("7. Claude cannot finalize, deliver, or download documents", () => {
   withEnv({ CLAUDE_AGENT_SECRET: "claude-secret" }, () => {
     const actor = resolveOpsActor(null, req({ "x-claude-agent-secret": "claude-secret" }));
     assertEquals(actor.kind, "claude");
-    assertEquals(can(actor, "draft_split_sheet"), true);
+    assertEquals(can(actor, "draft_split_sheet"), false);
     assertEquals(can(actor, "read_split_sheets"), true);
     assertEquals(can(actor, "finalize_split_sheet"), false);
     assertEquals(can(actor, "deliver_split_sheet"), false);
@@ -217,26 +226,31 @@ Deno.test("7. Claude cannot finalize, deliver, or download documents", () => {
   withEnv({ CLAUDE_SYNC_DISCOVERY_SECRET: "sync-secret" }, () => {
     const sd = resolveOpsActor(null, req({ "x-claude-sync-discovery-secret": "sync-secret" }));
     assertEquals(sd.kind, "claude_sync_discovery");
-    assertEquals(can(sd, "draft_split_sheet"), true);
+    assertEquals(can(sd, "draft_split_sheet"), false);
+    assertEquals(can(sd, "upload_split_sheet_evidence"), false);
     assertEquals(can(sd, "finalize_split_sheet"), false);
     assertEquals(can(sd, "deliver_split_sheet"), false);
     assertEquals(can(sd, "download_split_sheet_document"), false);
   });
 });
 
-Deno.test("8. Grok cannot edit shares and cannot deliver draft/superseded", () => {
+Deno.test("8. Grok can draft and upload evidence; cannot finalize, verify, or deliver draft/superseded", () => {
   withEnv({ GROK_PLAYLIST_CONTROL_SECRET: "grok-secret" }, () => {
     const grok = resolveOpsActor(null, req({ "x-grok-playlist-control-secret": "grok-secret" }));
     assertEquals(grok.kind, "grok_playlist_control");
-    assertEquals(can(grok, "draft_split_sheet"), false);
+    assertEquals(can(grok, "draft_split_sheet"), true);
+    assertEquals(can(grok, "upload_split_sheet_evidence"), true);
+    assertEquals(can(grok, "manage_split_sheet_evidence"), false);
     assertEquals(can(grok, "read_split_sheets"), true);
     assertEquals(can(grok, "deliver_split_sheet"), true);
     assertEquals(can(grok, "request_split_sheet_delivery_authorization"), true);
     assertEquals(can(grok, "download_split_sheet_document"), true);
     assertEquals(can(grok, "authorize_split_sheet_delivery"), false);
     assertEquals(can(grok, "finalize_split_sheet"), false);
+    assertEquals(can(grok, "verify_split_sheet_evidence"), false);
     assertEquals(requiredCapabilityForAction("create_split_sheet_version"), "draft_split_sheet");
-    assertFalse(can(grok, requiredCapabilityForAction("create_split_sheet_version")!));
+    assertEquals(can(grok, requiredCapabilityForAction("create_split_sheet_version")!), true);
+    assertEquals(requiredCapabilityForAction("submit_split_sheet_for_fendi_review"), "draft_split_sheet");
 
     assertFalse(isDeliverableSplitSheetStatus("draft"));
     assertFalse(isDeliverableSplitSheetStatus("superseded"));
@@ -400,6 +414,7 @@ Deno.test("Fendi holds full split-sheet capability set", () => {
       "draft_split_sheet",
       "read_split_sheets",
       "manage_split_sheet_evidence",
+      "upload_split_sheet_evidence",
       "finalize_split_sheet",
       "deliver_split_sheet",
       "request_split_sheet_delivery_authorization",
@@ -426,4 +441,116 @@ Deno.test("Delivery lane separates request vs Fendi-only grant", () => {
   );
   assert(isFendiReserved("authorize_split_sheet_delivery"));
   assertFalse(isFendiReserved("request_split_sheet_delivery_authorization"));
+});
+
+Deno.test("Grok draft/upload/submit handlers pass permission; Claude draft and Grok finalize/verify stay denied", async () => {
+  const emptySb = {
+    from() {
+      return {
+        select() { return this; },
+        eq() { return this; },
+        insert() { return this; },
+        update() { return this; },
+        maybeSingle: async () => ({ data: null, error: null }),
+        single: async () => ({ data: null, error: { message: "unused" } }),
+      };
+    },
+  };
+
+  await withEnv({
+    GROK_PLAYLIST_CONTROL_SECRET: "grok-secret",
+    CLAUDE_AGENT_SECRET: "claude-secret",
+    CLAUDE_SYNC_DISCOVERY_SECRET: "sync-secret",
+    ARTIST_USER_ID: "fendi-exact-id",
+  }, async () => {
+    const grokReq = req({ "x-grok-playlist-control-secret": "grok-secret" });
+    const claudeReq = req({ "x-claude-agent-secret": "claude-secret" });
+    const syncReq = req({ "x-claude-sync-discovery-secret": "sync-secret" });
+
+    const grokDraft = await runSplitSheetAction(
+      "create_split_sheet_version",
+      {},
+      emptySb as never,
+      null,
+      grokReq,
+    );
+    assertEquals(grokDraft.status, 400);
+    assertEquals(grokDraft.data.error, "track_id required");
+
+    const grokUpload = await runSplitSheetAction(
+      "upload_split_sheet_evidence",
+      {},
+      emptySb as never,
+      null,
+      grokReq,
+    );
+    assertEquals(grokUpload.status, 400);
+    assertEquals(grokUpload.data.error, "split_sheet_id and track_id required");
+
+    const grokSubmit = await runSplitSheetAction(
+      "submit_split_sheet_for_fendi_review",
+      {},
+      emptySb as never,
+      null,
+      grokReq,
+    );
+    assertEquals(grokSubmit.status, 400);
+    assertEquals(grokSubmit.data.error, "split_sheet_id required");
+
+    const grokFinalize = await runSplitSheetAction(
+      "finalize_split_sheet",
+      { split_sheet_id: "s1" },
+      emptySb as never,
+      null,
+      grokReq,
+    );
+    assertEquals(grokFinalize.status, 403);
+    assertEquals(grokFinalize.data.code, "fendi_only");
+
+    const grokVerify = await runSplitSheetAction(
+      "verify_split_sheet_evidence",
+      { evidence_id: "e1" },
+      emptySb as never,
+      null,
+      grokReq,
+    );
+    assertEquals(grokVerify.status, 403);
+    assertEquals(grokVerify.data.code, "fendi_only");
+
+    const grokConfirm = await runSplitSheetAction(
+      "record_contributor_confirmation",
+      { split_sheet_id: "s1", contributor_id: "c1" },
+      emptySb as never,
+      null,
+      grokReq,
+    );
+    assertEquals(grokConfirm.status, 403);
+
+    const claudeDraft = await runSplitSheetAction(
+      "create_split_sheet_version",
+      { track_id: "t1" },
+      emptySb as never,
+      null,
+      claudeReq,
+    );
+    assertEquals(claudeDraft.status, 403);
+
+    const syncDraft = await runSplitSheetAction(
+      "create_split_sheet_version",
+      { track_id: "t1" },
+      emptySb as never,
+      null,
+      syncReq,
+    );
+    assertEquals(syncDraft.status, 403);
+
+    const claudeUpload = await runSplitSheetAction(
+      "upload_split_sheet_evidence",
+      { split_sheet_id: "s1", track_id: "t1" },
+      emptySb as never,
+      null,
+      claudeReq,
+    );
+    assertEquals(claudeUpload.status, 403);
+  });
 });

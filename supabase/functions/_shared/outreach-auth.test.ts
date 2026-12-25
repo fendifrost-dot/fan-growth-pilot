@@ -339,6 +339,68 @@ Deno.test("machine credentials fail closed on remaining authenticated-read actio
   });
 });
 
+Deno.test("Grok may draft/upload/submit split sheets; Claude may not; Fendi-only verify/finalize stay denied", async () => {
+  await withEnv({
+    GROK_PLAYLIST_CONTROL_SECRET: GROK,
+    CLAUDE_AGENT_SECRET: CLAUDE,
+    CLAUDE_SYNC_DISCOVERY_SECRET: "sync-secret",
+    ARTIST_USER_ID: "fendi-exact",
+  }, async () => {
+    const grok = { "x-grok-playlist-control-secret": GROK };
+    for (const action of [
+      "create_split_sheet_version",
+      "regenerate_split_sheet_document",
+      "submit_split_sheet_for_fendi_review",
+      "upload_split_sheet_evidence",
+    ]) {
+      const d = await authorizeAction(action, req(grok), stubSb(null, false));
+      assert(d.ok, `Grok should be allowed ${action}: ${JSON.stringify(d)}`);
+    }
+    for (const action of [
+      "verify_split_sheet_evidence",
+      "reject_split_sheet_evidence",
+      "finalize_split_sheet",
+      "grant_split_sheet_delivery_authorization",
+      "approve_sync_eligibility",
+      "approve_sample_declaration",
+      "record_contributor_confirmation",
+      "mark_split_sheet_disputed",
+    ]) {
+      const d = await authorizeAction(action, req(grok), stubSb(null, false));
+      assertEquals(d.ok, false, `Grok must be denied ${action}`);
+    }
+
+    const claude = { "x-claude-agent-secret": CLAUDE };
+    const sync = { "x-claude-sync-discovery-secret": "sync-secret" };
+    for (const headers of [claude, sync]) {
+      for (const action of [
+        "create_split_sheet_version",
+        "upload_split_sheet_evidence",
+        "submit_split_sheet_for_fendi_review",
+        "finalize_split_sheet",
+        "verify_split_sheet_evidence",
+      ]) {
+        const d = await authorizeAction(action, req(headers), stubSb(null, false));
+        assertEquals(d.ok, false, `${JSON.stringify(headers)} must be denied ${action}`);
+      }
+    }
+
+    const fendiHeaders = { authorization: "Bearer usertoken" };
+    const fendiFinalize = await authorizeAction(
+      "finalize_split_sheet",
+      req(fendiHeaders),
+      stubSb({ id: "fendi-exact" }, true),
+    );
+    assert(fendiFinalize.ok, JSON.stringify(fendiFinalize));
+    const fendiVerify = await authorizeAction(
+      "verify_split_sheet_evidence",
+      req(fendiHeaders),
+      stubSb({ id: "fendi-exact" }, true),
+    );
+    assert(fendiVerify.ok, JSON.stringify(fendiVerify));
+  });
+});
+
 Deno.test("sensitive fan/radio/licensing reads require manage_* not open auth-read", () => {
   assertEquals(ACTION_SPEC.get_leads.cls, "capability");
   assertEquals(requiredCapabilityForAction("get_leads"), "manage_fan_engagement");

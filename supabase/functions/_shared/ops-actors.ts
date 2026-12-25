@@ -96,6 +96,7 @@ export type OpsCapability =
   | "draft_split_sheet"
   | "read_split_sheets"
   | "manage_split_sheet_evidence"
+  | "upload_split_sheet_evidence"
   | "finalize_split_sheet"
   | "deliver_split_sheet"
   | "request_split_sheet_delivery_authorization"
@@ -145,7 +146,6 @@ const CLAUDE_SYNC_DISCOVERY_CAPS = new Set<OpsCapability>([
   "create_handoff_batch",
   "verify_submission_path",
   "record_research_evidence",
-  "draft_split_sheet",
   "read_split_sheets",
 ]);
 
@@ -174,7 +174,6 @@ const CLAUDE_CAPS = new Set<OpsCapability>([
   "submit_sync_research",
   "advance_sync_batch",
   "read_playlist_discovery_work",
-  "draft_split_sheet",
   "read_split_sheets",
 ]);
 
@@ -210,7 +209,9 @@ const GROK_CAPS = new Set<OpsCapability>([
   "escalate_sync_to_fendi",
   "read_playlist_discovery_work",
   "run_grok_discovery",
+  "draft_split_sheet",
   "read_split_sheets",
+  "upload_split_sheet_evidence",
   "deliver_split_sheet",
   "request_split_sheet_delivery_authorization",
   "download_split_sheet_document",
@@ -291,6 +292,7 @@ const FENDI_CAPS = new Set<OpsCapability>([
   "draft_split_sheet",
   "read_split_sheets",
   "manage_split_sheet_evidence",
+  "upload_split_sheet_evidence",
   "finalize_split_sheet",
   "deliver_split_sheet",
   "request_split_sheet_delivery_authorization",
@@ -343,6 +345,7 @@ const HUMAN_ADMIN_CAPS = new Set<OpsCapability>([
   "draft_split_sheet",
   "read_split_sheets",
   "manage_split_sheet_evidence",
+  "upload_split_sheet_evidence",
   "request_split_sheet_delivery_authorization",
   "download_split_sheet_document",
   "read_split_sheet_deliveries",

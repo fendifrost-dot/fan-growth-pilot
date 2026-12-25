@@ -826,6 +826,7 @@ export const ACTION_SPEC: Record<string, ActionSpec> = {
   upload_split_sheet_evidence: {
     cls: 'capability',
     capability: 'manage_split_sheet_evidence',
+    also: 'upload_split_sheet_evidence',
     surface: 'admin-write',
   },
   verify_split_sheet_evidence: {

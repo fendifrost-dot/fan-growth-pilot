@@ -234,9 +234,10 @@ const AdminSongDna: React.FC = () => {
         <h1 className="text-2xl font-semibold tracking-tight">Song DNA</h1>
         <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
           Versioned music identity for campaign activation and playlist lanes. Drafts never
-          auto-approve — only your signed-in admin identity can approve. Do not invent genre,
-          sample, or license facts. DNA <code>sync_recommendation</code> is advisory here;
-          per-song sync eligibility is a separate Fendi control on the song register.
+          auto-approve — only Fendi's signed-in artist identity can approve. Do not invent genre,
+          sample, or license facts. Sync eligibility requires the approved DNA{" "}
+          <code>sync_recommendation</code> to be <code>approved</code>, plus the separate Fendi
+          sample and sync controls on the song register.
         </p>
         <p className="text-xs text-muted-foreground mt-2">
           <Link to="/admin/discovery-profiles" className="underline">

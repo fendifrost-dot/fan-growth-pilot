@@ -784,6 +784,7 @@ export const ACTION_SPEC: Record<string, ActionSpec> = {
   recompute_sync_eligibility: {
     cls: 'capability',
     capability: 'approve_sync_eligibility',
+    also: 'update_sync_gate_ops_flags',
     surface: 'admin-write',
   },
   update_sync_gate_ops_flags: {

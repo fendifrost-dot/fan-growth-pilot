@@ -1,7 +1,7 @@
 /**
  * Song DNA — versioned music identity for campaign activation + outreach routing.
  *
- * Approval is Fendi-only (approve_song_dna capability). Claude may draft/submit; migrations / agents never invent approvals
+ * Approval is Fendi-only (approve_song_dna capability). Claude, Grok playlist control, Fendi, and human admins may draft/submit; migrations / agents never invent approvals
  * or music facts. Catalog-specific titles/UUIDs are NOT used for routing —
  * approved_lanes / primary_genre / short_pitch on the DNA row are the source of truth.
  */

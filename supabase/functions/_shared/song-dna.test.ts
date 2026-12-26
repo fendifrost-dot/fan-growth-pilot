@@ -249,7 +249,7 @@ Deno.test("Song DNA query errors surface DB code/message; migration only when mi
   assertEquals(String(listed.data.error).includes("Apply 20260905000000"), false);
 });
 
-Deno.test("create draft requires draft_song_dna capability (Claude or admin)", async () => {
+Deno.test("create draft requires draft_song_dna capability (Claude, Grok, or admin)", async () => {
   const sb = stubSb({ versions: [] });
   const denied = await runSongDnaAction(
     "create_song_dna_draft",
@@ -287,6 +287,53 @@ Deno.test("create draft requires draft_song_dna capability (Claude or admin)", a
       req({ "x-claude-agent-secret": "claude-secret" }),
     );
     assertEquals(claudeOk.status, 200);
+  });
+
+  await withEnv({ GROK_PLAYLIST_CONTROL_SECRET: "grok-secret" }, async () => {
+    const grokOk = await runSongDnaAction(
+      "create_song_dna_draft",
+      {
+        track_id: "t1",
+        primary_genre: "hip_hop_rap",
+        approved_lanes: ["rap_general"],
+        short_pitch: "Grok-drafted pitch for Fendi review",
+        sample_declaration: "no",
+        sync_recommendation: "approved",
+      },
+      stubSb({ versions: [] }),
+      { kind: "grok_playlist_control" },
+      req({ "x-grok-playlist-control-secret": "grok-secret" }),
+    );
+    assertEquals(grokOk.status, 200);
+    assertEquals((grokOk.data.version as { approval_state: string }).approval_state, "draft");
+  });
+});
+
+Deno.test("Grok cannot approve Song DNA", async () => {
+  await withEnv({
+    ARTIST_USER_ID: "fendi-admin",
+    GROK_PLAYLIST_CONTROL_SECRET: "grok-secret",
+  }, async () => {
+    const denied = await runSongDnaAction(
+      "approve_song_dna",
+      { song_dna_version_id: "dna1" },
+      stubSb({
+        versions: [{
+          id: "dna1",
+          track_id: "t1",
+          version_number: 2,
+          approval_state: "pending_fendi_review",
+          primary_genre: "hip_hop_rap",
+          approved_lanes: ["rap_general"],
+          short_pitch: "Pending pitch",
+          sample_declaration: "no",
+          sync_recommendation: "approved",
+        }],
+      }),
+      { kind: "grok_playlist_control" },
+      req({ "x-grok-playlist-control-secret": "grok-secret" }),
+    );
+    assertEquals(denied.status, 403);
   });
 });
 

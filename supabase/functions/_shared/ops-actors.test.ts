@@ -60,9 +60,11 @@ Deno.test("Grok credential can approve/send drafts but cannot approve DNA or syn
     assertEquals(can(actor, "send_playlist_pitches"), true);
     assertEquals(can(actor, "monitor_inbox"), true);
     assertEquals(can(actor, "approve_song_dna"), false);
-    assertEquals(can(actor, "draft_song_dna"), false);
+    assertEquals(can(actor, "draft_song_dna"), true);
+    assertEquals(can(actor, "submit_song_dna_for_review"), true);
     assertEquals(can(actor, "approve_sample_declaration"), false);
     assertEquals(can(actor, "approve_sync_eligibility"), false);
+    assertEquals(can(actor, "update_sync_gate_ops_flags"), true);
   });
 });
 

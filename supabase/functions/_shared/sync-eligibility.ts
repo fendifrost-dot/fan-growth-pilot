@@ -242,10 +242,18 @@ export async function recomputeAndPersistSyncEligibility(
   return decision;
 }
 
-/** Ids currently marked sync_eligible after server compute — never caller input. */
+/**
+ * Ids whose server-computed eligibility is true.
+ * The stored tracks.sync_eligible flag is not trusted — it can lag the gate.
+ */
 export async function loadSyncEligibleTrackIds(sb: SupabaseClient): Promise<string[]> {
-  const { data } = await sb.from("tracks").select("id").eq("sync_eligible", true);
-  return (data ?? []).map((r) => String(r.id));
+  const { data } = await sb.from("tracks").select("id");
+  const ids: string[] = [];
+  for (const row of data ?? []) {
+    const decision = await computeTrackSyncEligibility(sb, String((row as { id: string }).id));
+    if (!("error" in decision) && decision.eligible) ids.push(decision.track_id);
+  }
+  return ids;
 }
 
 export function formatEligibilityBlock(decision: SyncEligibilityDecision): Record<string, unknown> {

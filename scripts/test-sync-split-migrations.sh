@@ -104,6 +104,11 @@ create table public.tracks (
   approved_song_dna_version_id uuid,
   sync_eligible boolean default false,
   has_sample text,
+  -- Live production created these as uuid before the text ADD COLUMN IF NOT EXISTS.
+  sample_declaration_approved_at timestamptz,
+  sample_declaration_approved_by uuid,
+  sync_approved_at timestamptz,
+  sync_approved_by uuid,
   updated_at timestamptz default now()
 );
 
@@ -234,6 +239,12 @@ apply_with_rollback "$ROOT/supabase/migrations/20260911160000_authoritative_spli
 apply_with_rollback "$ROOT/supabase/migrations/20260912010000_split_sheet_master_owner_immutability.sql"
 apply_with_rollback "$ROOT/supabase/migrations/20260913120000_sync_split_delivery_corrections.sql"
 
+echo "==> Pre-conversion uuid approver columns (live drift)"
+assert_eq "sample_by_uuid_before" "$(run_sql -c "select data_type from information_schema.columns where table_schema='public' and table_name='tracks' and column_name='sample_declaration_approved_by';")" "uuid"
+assert_eq "sync_by_uuid_before" "$(run_sql -c "select data_type from information_schema.columns where table_schema='public' and table_name='tracks' and column_name='sync_approved_by';")" "uuid"
+
+apply_with_rollback "$ROOT/supabase/migrations/20261226010000_sync_approved_by_text.sql"
+
 echo "==> Catalog assertions"
 assert_eq "create_rpc" "$(run_sql -c "select to_regprocedure('public.create_split_sheet_version(uuid, jsonb, jsonb, text, text, boolean, boolean, boolean, text, text, text, text, text)') is not null;")" "t"
 assert_eq "finalize_rpc" "$(run_sql -c "select to_regprocedure('public.finalize_split_sheet_version(uuid, text, text, text, text, text, text, text, boolean)') is not null;")" "t"
@@ -251,12 +262,19 @@ assert_eq "policy_check" "$(run_sql -c "select count(*) from pg_constraint where
 assert_eq "source_check" "$(run_sql -c "select count(*) from pg_constraint where conname='tracks_splits_ready_source_check';")" "1"
 assert_eq "private_bucket" "$(run_sql -c "select count(*) from storage.buckets where id='rights-documents' and public=false;")" "1"
 assert_eq "legacy_col" "$(run_sql -c "select count(*) from information_schema.columns where table_name='tracks' and column_name='splits_ready_legacy';")" "1"
+assert_eq "sample_by_text" "$(run_sql -c "select data_type from information_schema.columns where table_schema='public' and table_name='tracks' and column_name='sample_declaration_approved_by';")" "text"
+assert_eq "sync_by_text" "$(run_sql -c "select data_type from information_schema.columns where table_schema='public' and table_name='tracks' and column_name='sync_approved_by';")" "text"
 assert_eq "delivery_idem_idx" "$(run_sql -c "select count(*) from pg_indexes where indexname='split_sheet_deliveries_idempotency_uidx';")" "1"
 
 echo "==> Live trigger/constraint behavior"
 run_sql_pretty <<'SQL'
 insert into public.tracks (id, name, splits_ready, splits_ready_source)
 values ('11111111-1111-1111-1111-111111111111', 'fixture-track', false, 'none');
+
+update public.tracks
+set sample_declaration_approved_by = 'fendi',
+    sync_approved_by = 'fendi'
+where id = '11111111-1111-1111-1111-111111111111';
 
 insert into public.split_sheets (
   id, track_id, version_number, status, is_current, document_kind, document_hash,
@@ -316,6 +334,9 @@ if [[ ${KIND_RC} -eq 0 ]]; then
   exit 1
 fi
 echo "OK assert: unknown document_kind rejected"
+
+assert_eq "fendi_label_sample" "$(run_sql -c "select sample_declaration_approved_by from public.tracks where id='11111111-1111-1111-1111-111111111111';")" "fendi"
+assert_eq "fendi_label_sync" "$(run_sql -c "select sync_approved_by from public.tracks where id='11111111-1111-1111-1111-111111111111';")" "fendi"
 
 echo "==> PASS: sync/split migrations applied and live invariants hold"
 psql_admin -c "DROP DATABASE IF EXISTS ${DB_NAME};"

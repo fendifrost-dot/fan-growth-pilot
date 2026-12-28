@@ -72,6 +72,23 @@ export function isSyncGateAction(action: string): boolean {
   return (SYNC_GATE_ACTIONS as readonly string[]).includes(action);
 }
 
+/** Uuid approver columns reject the ops label "fendi"; surface the schema mismatch. */
+export function approvalWriteFailure(message: string): RunResult {
+  const lower = message.toLowerCase();
+  if (lower.includes("uuid") || lower.includes("invalid input syntax")) {
+    return {
+      status: 500,
+      data: {
+        error: message,
+        code: "approved_by_column_type_mismatch",
+        note:
+          "tracks.sample_declaration_approved_by and tracks.sync_approved_by must be text so the Fendi actor label can be stored. Apply 20261226010000_sync_approved_by_text.sql via Lovable SQL Editor, then Fendi must approve again. Do not invent an approver.",
+      },
+    };
+  }
+  return { status: 500, data: { error: message } };
+}
+
 async function requireFendiCap(
   ops: OpsActor,
   cap: Parameters<typeof can>[1],
@@ -119,7 +136,7 @@ export async function approveSampleDeclaration(
       "id, name, has_sample, sample_declaration_approved_at, sample_declaration_approved_by, sample_exception_resolved",
     )
     .single();
-  if (error) return { status: 500, data: { error: error.message } };
+  if (error) return approvalWriteFailure(error.message);
 
   const decision = await recomputeAndPersistSyncEligibility(sb, trackId);
   if ("error" in decision) return { status: 500, data: { error: decision.error } };
@@ -174,7 +191,7 @@ export async function approveSyncEligibility(
     .eq("id", trackId)
     .select("id, name, sync_approved_at, sync_approved_by")
     .single();
-  if (error) return { status: 500, data: { error: error.message } };
+  if (error) return approvalWriteFailure(error.message);
 
   const decision = await recomputeAndPersistSyncEligibility(sb, trackId);
   if ("error" in decision) return { status: 500, data: { error: decision.error } };

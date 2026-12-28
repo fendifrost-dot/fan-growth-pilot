@@ -209,6 +209,8 @@ const GROK_CAPS = new Set<OpsCapability>([
   "escalate_sync_to_fendi",
   "read_playlist_discovery_work",
   "run_grok_discovery",
+  "draft_song_dna",
+  "submit_song_dna_for_review",
   "draft_split_sheet",
   "read_split_sheets",
   "upload_split_sheet_evidence",

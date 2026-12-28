@@ -353,6 +353,34 @@ Deno.test("eligibility: blocked without Fendi approvals / readiness; no caller h
   assert(blocked.blockers.includes("publishing_readiness"));
   assert(blocked.blockers.includes("asset_readiness"));
 
+  const missingApprover = evaluateSyncEligibility({
+    track: {
+      id: MEDITATE_ID,
+      approved_song_dna_version_id: "dna-1",
+      has_sample: "no",
+      assets_ready: true,
+      splits_ready: true,
+      splits_ready_source: "authoritative_final",
+      publishing_ready: true,
+      unresolved_rights_exception: false,
+      sample_declaration_approved_at: "2026-09-12T17:38:55Z",
+      sample_declaration_approved_by: null,
+      sync_approved_at: "2026-09-12T17:38:55Z",
+      sync_approved_by: null,
+    },
+    dna: {
+      id: "dna-1",
+      approval_state: "approved",
+      sample_declaration: "no",
+      sync_recommendation: "approved",
+      payload: {},
+    },
+    privateLicenseVerified: false,
+  });
+  assertEquals(missingApprover.eligible, false);
+  assert(missingApprover.blockers.includes("fendi_sample_declaration_approval"));
+  assert(missingApprover.blockers.includes("fendi_sync_approval"));
+
   const ready = evaluateSyncEligibility({
     track: {
       id: MEDITATE_ID,
@@ -456,7 +484,10 @@ Deno.test("Grok can review/submit sync outreach but cannot set Fendi-only fields
     assertEquals(can(actor, "approve_sync_eligibility"), false);
     assertEquals(can(actor, "approve_sample_declaration"), false);
     assertEquals(can(actor, "approve_song_dna"), false);
+    assertEquals(can(actor, "draft_song_dna"), true);
+    assertEquals(can(actor, "submit_song_dna_for_review"), true);
     assertEquals(can(actor, "alter_approved_song_dna"), false);
+    assertEquals(can(actor, "update_sync_gate_ops_flags"), true);
     assertEquals(can(actor, "authorize_monetary_decisions"), false);
   });
 });

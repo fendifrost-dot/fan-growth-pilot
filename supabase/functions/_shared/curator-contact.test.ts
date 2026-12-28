@@ -94,13 +94,15 @@ Deno.test("curator: manual submission via a sibling sharing the same form blocks
   const grok = resolveOpsActor(null, new Request("https://x.test/", { method: "POST", headers: { "x-grok-playlist-control-secret": "grok-secret" } }));
   const form = "https://dailyplaylists.com/submit-song/add-song";
   const evidence = "DailyPlaylists free house list";
+  // markManualFormSubmitted uses wall-clock now; keep the prior receipt inside the default 90-day window.
+  const submittedAt = new Date(Date.now() - 2 * 86400000).toISOString();
   const sb = stubSb({
     playlist_targets: [
       { playlist_id: "pl-club", verification_status: "auto_verified", path_verified: true, contact_method: "web_form", form_url: form, form_source_evidence: evidence },
       { playlist_id: "pl-dance", verification_status: "auto_verified", path_verified: true, contact_method: "web_form", form_url: form + "/", form_source_evidence: evidence },
     ],
     agh_handoff_records: [
-      { id: "done", playlist_target_id: "pl-club", track_id: DFM, submitted_at: "2026-09-25T15:00:00Z", submission_channel: "web_form", queue_state: "APPROVED_FOR_SEND" },
+      { id: "done", playlist_target_id: "pl-club", track_id: DFM, submitted_at: submittedAt, submission_channel: "web_form", queue_state: "APPROVED_FOR_SEND" },
       { id: "next", playlist_target_id: "pl-dance", track_id: DFM, submission_channel: "web_form", queue_state: "APPROVED_FOR_SEND", packet: {} },
     ],
     pitch_log: [],
